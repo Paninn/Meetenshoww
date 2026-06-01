@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meteenshow — Набор Модераторов</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --red:#ff0000;--red2:#cc0000;--red3:#ff3333;
+  --bg:#060606;--border:rgba(255,0,0,0.2);--text:#d1d5db;
+}
+body{background:var(--bg);color:white;overflow-x:hidden;font-family:'Rajdhani',sans-serif;cursor:none;}
+
+/* CURSOR */
+#cursor{position:fixed;width:16px;height:16px;background:var(--red);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;box-shadow:0 0 16px var(--red);}
+#cursor-ring{position:fixed;width:38px;height:38px;border:1.5px solid rgba(255,0,0,.55);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .22s,height .22s,border-color .22s;}
+.cursor-big #cursor{width:28px;height:28px;background:#fff;}
+.cursor-big #cursor-ring{width:56px;height:56px;border-color:#fff;}
+
+canvas#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-2;pointer-events:none;}
+
+#glow{position:fixed;width:600px;height:600px;background:radial-gradient(circle,rgba(255,0,0,.13),transparent 70%);pointer-events:none;z-index:-1;top:0;left:0;transform:translate(-50%,-50%);will-change:transform;}
+
+/* HERO */
+.hero{height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 110%,rgba(255,0,0,.1),transparent 70%);pointer-events:none;}
+
+.logo-wrap{position:relative;opacity:0;animation:fadeSlideDown .9s cubic-bezier(.16,1,.3,1) .2s forwards;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(72px,13vw,160px);letter-spacing:8px;line-height:1;position:relative;display:inline-block;}
+.logo-text{background:linear-gradient(90deg,#fff 0%,#ff2222 30%,#ff6666 50%,#ff2222 70%,#fff 100%);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shine 5s linear infinite;display:block;filter:drop-shadow(0 0 18px rgba(255,0,0,.65));}
+.logo-glitch{position:absolute;top:0;left:0;font-family:'Bebas Neue',sans-serif;font-size:clamp(72px,13vw,160px);letter-spacing:8px;color:transparent;-webkit-text-stroke:1px rgba(255,0,0,.35);animation:glitch 5s infinite;pointer-events:none;}
+.logo-scanline{position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(255,0,0,.7),transparent);animation:scanline 3s linear infinite;}
+
+.badge{display:inline-block;margin-top:14px;padding:5px 18px;border:1px solid var(--red3);border-radius:999px;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:var(--red3);background:rgba(255,0,0,.06);opacity:0;animation:fadeUp .7s .5s forwards;}
+.subtitle{margin-top:20px;font-size:clamp(17px,3vw,24px);color:#ccc;letter-spacing:2px;font-weight:600;text-transform:uppercase;opacity:0;animation:fadeUp .7s .7s forwards;}
+
+.hero-btn{margin-top:38px;padding:17px 48px;border:1px solid var(--red3);border-radius:4px;background:linear-gradient(135deg,#8b0000,var(--red));color:white;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:4px;cursor:pointer;opacity:0;animation:fadeUp .7s .9s forwards;transition:box-shadow .3s,transform .2s;}
+.hero-btn:hover{box-shadow:0 0 40px rgba(255,0,0,.6),0 0 80px rgba(255,0,0,.2);transform:translateY(-2px);}
+
+.scroll-hint{position:absolute;bottom:38px;display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.3);font-size:11px;letter-spacing:3px;text-transform:uppercase;opacity:0;animation:fadeUp 1s 1.3s forwards;}
+.scroll-line{width:1px;height:48px;background:linear-gradient(to bottom,var(--red),transparent);animation:scrollPulse 2s infinite;}
+
+/* LAYOUT */
+.container{max-width:1000px;margin:auto;padding:80px 20px;}
+
+.section-label{font-size:11px;letter-spacing:5px;text-transform:uppercase;color:var(--red3);margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+.section-label::before{content:'';flex:none;width:40px;height:1px;background:var(--red);}
+
+/* PROGRESS BAR */
+.form-progress{margin-bottom:24px;}
+.progress-labels{display:flex;justify-content:space-between;margin-bottom:8px;}
+.progress-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#555;transition:color .3s;}
+.progress-label.active{color:var(--red3);}
+.progress-track{height:3px;background:rgba(255,0,0,.1);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#8b0000,var(--red));border-radius:2px;transition:width .4s cubic-bezier(.16,1,.3,1);}
+.progress-pct{text-align:right;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--red3);margin-top:5px;}
+
+.panel{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:4px;padding:50px;transform-style:preserve-3d;transition:transform .18s,box-shadow .3s;position:relative;overflow:hidden;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);}
+.panel:hover{box-shadow:0 0 50px rgba(255,0,0,.08);}
+.panel h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,6vw,54px);color:white;letter-spacing:3px;margin-bottom:20px;line-height:1;}
+.panel h2 span{color:var(--red);}
+.panel p{color:var(--text);line-height:1.8;margin-bottom:20px;font-size:16px;}
+
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,0,0,.35),transparent);margin:16px 0;}
+
+/* REQUIREMENTS */
+.req-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:14px;margin:24px 0;}
+.req-card{background:rgba(255,0,0,.04);border:1px solid rgba(255,0,0,.13);border-radius:4px;padding:18px;transition:background .25s,border-color .25s,transform .2s;position:relative;overflow:hidden;}
+.req-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--red);}
+.req-card:hover{background:rgba(255,0,0,.09);border-color:rgba(255,0,0,.35);transform:translateX(4px);}
+.req-icon{font-size:22px;margin-bottom:8px;}
+.req-text{font-size:15px;font-weight:600;letter-spacing:.5px;}
+.req-desc{font-size:12px;color:#888;margin-top:3px;}
+
+/* TIMELINE — NEW */
+.timeline{margin-top:28px;position:relative;padding-left:30px;}
+.timeline::before{content:'';position:absolute;left:6px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--red),transparent);}
+.tl-step{position:relative;margin-bottom:28px;}
+.tl-step::before{content:'';position:absolute;left:-27px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 10px rgba(255,0,0,.6);}
+.tl-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:white;}
+.tl-desc{font-size:14px;color:#888;margin-top:3px;line-height:1.6;}
+
+/* FAQ */
+.faq-list{margin-top:24px;}
+.faq-item{border-bottom:1px solid rgba(255,0,0,.1);}
+.faq-item:first-child{border-top:1px solid rgba(255,0,0,.1);}
+.faq-q{display:flex;justify-content:space-between;align-items:center;padding:18px 0;cursor:pointer;font-size:16px;font-weight:600;letter-spacing:.3px;user-select:none;transition:color .2s;}
+.faq-q:hover{color:var(--red3);}
+.faq-icon{width:22px;height:22px;border:1px solid rgba(255,0,0,.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--red);flex-shrink:0;transition:transform .3s,background .3s;}
+.faq-item.open .faq-icon{transform:rotate(45deg);background:var(--red);color:white;}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.16,1,.3,1),padding .3s;color:#999;font-size:14px;line-height:1.8;}
+.faq-item.open .faq-a{max-height:200px;padding-bottom:18px;}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px;}
+.form-full{grid-column:1/-1;}
+.form-group label{display:block;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--red3);margin-bottom:7px;}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:13px 15px;background:rgba(255,255,255,.04);color:white;border:1px solid rgba(255,0,0,.15);border-radius:4px;font-family:'Rajdhani',sans-serif;font-size:16px;outline:none;transition:border-color .3s,box-shadow .3s,background .3s;-webkit-appearance:none;}
+.form-group select option{background:#111;}
+.form-group input::placeholder,.form-group textarea::placeholder{color:#444;}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--red);background:rgba(255,0,0,.04);box-shadow:0 0 18px rgba(255,0,0,.18);}
+.form-group textarea{resize:vertical;min-height:115px;}
+
+.submit{width:100%;margin-top:8px;padding:17px;background:linear-gradient(135deg,#8b0000,var(--red));border:none;border-radius:4px;color:white;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:4px;cursor:pointer;transition:box-shadow .3s,transform .2s;}
+.submit:hover{box-shadow:0 0 36px rgba(255,0,0,.5);transform:translateY(-2px);}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:linear-gradient(135deg,#8b0000,#cc0000);border:1px solid rgba(255,80,80,.35);padding:15px 26px;border-radius:4px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:3px;box-shadow:0 0 36px rgba(255,0,0,.45);transform:translateY(80px);opacity:0;transition:transform .4s cubic-bezier(.16,1,.3,1),opacity .4s;z-index:9000;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+footer{padding:50px 20px;text-align:center;border-top:1px solid rgba(255,0,0,.1);color:#333;font-size:12px;letter-spacing:2px;text-transform:uppercase;}
+footer span{color:var(--red);}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .65s cubic-bezier(.16,1,.3,1),transform .65s cubic-bezier(.16,1,.3,1);}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* KEYFRAMES */
+@keyframes fadeSlideDown{from{opacity:0;transform:translateY(-36px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+@keyframes shine{0%{background-position:0 0}100%{background-position:300% 0}}
+@keyframes glitch{0%,88%,100%{transform:translate(0);opacity:0;}89%{transform:translate(-4px,1px);opacity:.65;clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);}91%{transform:translate(4px,-2px);opacity:.45;clip-path:polygon(0 55%,100% 55%,100% 75%,0 75%);}93%{transform:translate(-2px,3px);opacity:.55;clip-path:polygon(0 10%,100% 10%,100% 30%,0 30%);}}
+@keyframes scanline{0%{top:-4px;opacity:0;}10%{opacity:1;}90%{opacity:1;}100%{top:100%;opacity:0;}}
+@keyframes scrollPulse{0%,100%{opacity:.3;}50%{opacity:1;}}
+
+/* MOBILE */
+@media(max-width:768px){
+  .form-grid{grid-template-columns:1fr;}.form-full{grid-column:1;}
+  .req-grid{grid-template-columns:1fr 1fr;}.panel{padding:28px 18px;}
+  .hero-btn{padding:14px 34px;font-size:18px;}
+  #cursor,#cursor-ring{display:none;}body{cursor:auto;}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="particles"></canvas>
+<div id="glow"></div>
+<div class="toast" id="toast">✓ ЗАЯВКА ОТПРАВЛЕНА</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="logo-wrap">
+    <div class="logo">
+      <span class="logo-text">METEENSHOW</span>
+      <span class="logo-glitch" aria-hidden="true">METEENSHOW</span>
+      <div class="logo-scanline"></div>
+    </div>
+  </div>
+  <div class="badge">Production · 2026</div>
+  <div class="subtitle">Набор Модераторов</div>
+  <button class="hero-btn" id="applyBtn">Подать Заявку</button>
+  <div class="scroll-hint"><div class="scroll-line"></div>scroll</div>
+</section>
+
+<div class="container">
+
+  <!-- ABOUT -->
+  <div class="panel reveal">
+    <div class="section-label">О проекте</div>
+    <h2>Стань частью <span>команды</span></h2>
+    <div class="divider"></div>
+    <p>Мы ищем активных и ответственных модераторов, которые готовы помогать проекту развиваться, следить за порядком и поддерживать участников сообщества.</p>
+    <p>Твоя задача — поддерживать порядок, помогать новым участникам и быть голосом команды. Если ты готов — мы ждём тебя.</p>
+  </div>
+
+  <!-- REQUIREMENTS -->
+  <div style="margin-top:28px;" class="panel reveal">
+    <div class="section-label">Требования</div>
+    <h2>Что нам <span>важно</span></h2>
+    <div class="req-grid">
+      <div class="req-card"><div class="req-icon">🔞</div><div class="req-text">Возраст 14+</div><div class="req-desc">Минимальный возраст для вступления</div></div>
+      <div class="req-card"><div class="req-icon">✍️</div><div class="req-text">Грамотность</div><div class="req-desc">Умение ясно и чётко выражать мысли</div></div>
+      <div class="req-card"><div class="req-icon">🔥</div><div class="req-text">Активность</div><div class="req-desc">Регулярное присутствие в сообществе</div></div>
+      <div class="req-card"><div class="req-icon">🎯</div><div class="req-text">Ответственность</div><div class="req-desc">Серьёзный подход к обязанностям</div></div>
+      <div class="req-card"><div class="req-icon">🤝</div><div class="req-text">Командный игрок</div><div class="req-desc">Умение работать в коллективе</div></div>
+      <div class="req-card"><div class="req-icon">😎</div><div class="req-text">Адекватность</div><div class="req-desc">Спокойная реакция в любых ситуациях</div></div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div style="margin-top:28px;" class="panel reveal">
+    <div class="section-label">Процесс</div>
+    <h2>Как это <span>работает</span></h2>
+    <div class="timeline">
+      <div class="tl-step"><div class="tl-title">01 — Подаёшь заявку</div><div class="tl-desc">Заполняешь форму ниже. Занимает 2–3 минуты.</div></div>
+      <div class="tl-step"><div class="tl-title">02 — Рассмотрение</div><div class="tl-desc">Команда рассматривает заявку в течение 3–5 дней.</div></div>
+      <div class="tl-step"><div class="tl-title">03 — Собеседование</div><div class="tl-desc">Короткое общение в Telegram, чтобы познакомиться.</div></div>
+      <div class="tl-step"><div class="tl-title">04 — Испытательный срок</div><div class="tl-desc">2 недели с куратором — знакомишься с командой и правилами.</div></div>
+      <div class="tl-step" style="margin-bottom:0"><div class="tl-title">05 — Добро пожаловать!</div><div class="tl-desc">Ты стал полноценным модератором Meteenshow 🎉</div></div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div style="margin-top:28px;" class="panel reveal">
+    <div class="section-label">Вопросы</div>
+    <h2>Часто <span>спрашивают</span></h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Сколько времени нужно уделять?<span class="faq-icon">+</span></div>
+        <div class="faq-a">Минимум 1–2 часа в день. Главное — регулярность. Мы понимаем, что у всех есть личная жизнь.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Нужен ли опыт модерации?<span class="faq-icon">+</span></div>
+        <div class="faq-a">Нет, опыт не обязателен. Мы обучим всему необходимому. Важнее — желание и ответственный подход.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Когда ждать ответа?<span class="faq-icon">+</span></div>
+        <div class="faq-a">В течение 3–5 дней. После этого с тобой свяжутся в Telegram.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Есть ли испытательный срок?<span class="faq-icon">+</span></div>
+        <div class="faq-a">Да, 2 недели. В это время работаешь с куратором и привыкаешь к правилам.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div style="margin-top:28px;" class="panel reveal" id="apply">
+    <div class="section-label">Анкета</div>
+    <h2>Твоя <span>заявка</span></h2>
+    <p>Заполни форму — и мы свяжемся с тобой в ближайшее время.</p>
+    <form id="applyForm">
+      <div class="form-progress">
+        <div class="progress-labels">
+          <span class="progress-label active" id="pl1">Основное</span>
+          <span class="progress-label" id="pl2">Контакты</span>
+          <span class="progress-label" id="pl3">О себе</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Имя</label><input type="text" placeholder="Как тебя зовут?" required></div>
+        <div class="form-group"><label>Возраст</label><input type="number" placeholder="Сколько лет?" min="14" required></div>
+        <div class="form-group"><label>Telegram</label><input type="text" placeholder="@username" required></div>
+        <div class="form-group"><label>Опыт модерации</label>
+          <select required>
+            <option value="" disabled selected>Выбери вариант</option>
+            <option>Нет опыта</option>
+            <option>Есть небольшой опыт</option>
+            <option>Опытный модератор</option>
+          </select>
+        </div>
+        <div class="form-group form-full"><label>Почему хочешь стать модератором?</label><textarea placeholder="Расскажи о себе и своей мотивации..." required></textarea></div>
+        <div class="form-group form-full"><label>Сколько времени готов уделять?</label><input type="text" placeholder="Например: 2 часа в день" required></div>
+      </div>
+      <button class="submit" type="submit">Отправить заявку →</button>
+    </form>
+  </div>
+
+</div>
+
+<footer>© <span>Meteenshow</span> Production · Все права защищены</footer>
+
+<script>
+// ─── CURSOR ───────────────────────────────────────────
+const cur=document.getElementById('cursor');
+const ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+const glowEl=document.getElementById('glow');
+
+// Throttle mousemove with rAF flag
+let rafPending=false;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+  if(!rafPending){
+    rafPending=true;
+    requestAnimationFrame(()=>{
+      // Move glow via CSS transform (no reflow)
+      glowEl.style.transform=`translate(calc(${mx}px - 50%), calc(${my}px - 50%))`;
+      rafPending=false;
+    });
+  }
+},{passive:true});
+
+document.addEventListener('mouseover',e=>{
+  if(e.target.closest('button,a,.faq-item,.req-card'))
+    document.body.classList.add('cursor-big');
+},{passive:true});
+document.addEventListener('mouseout',e=>{
+  if(e.target.closest('button,a,.faq-item,.req-card'))
+    document.body.classList.remove('cursor-big');
+},{passive:true});
+
+(function animRing(){
+  rx+=(mx-rx)*.12; ry+=(my-ry)*.12;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+})();
+
+// ─── HERO BUTTON ──────────────────────────────────────
+document.getElementById('applyBtn').addEventListener('click',()=>{
+  document.getElementById('apply').scrollIntoView({behavior:'smooth'});
+});
+
+// ─── PROGRESS BAR ─────────────────────────────────────
+const formFields=['imya','vozrast','tg','opyt','motivaciya','vremya'];
+const fillEl=document.getElementById('progressFill');
+const pctEl=document.getElementById('progressPct');
+const labels=[
+  {el:document.getElementById('pl1'),fields:['imya','vozrast']},
+  {el:document.getElementById('pl2'),fields:['tg','opyt']},
+  {el:document.getElementById('pl3'),fields:['motivaciya','vremya']},
+];
+
+// Give each field an id
+const fieldEls={
+  imya:document.querySelector('#applyForm input[placeholder*="зовут"]'),
+  vozrast:document.querySelector('#applyForm input[type="number"]'),
+  tg:document.querySelector('#applyForm input[placeholder*="username"]'),
+  opyt:document.querySelector('#applyForm select'),
+  motivaciya:document.querySelector('#applyForm textarea'),
+  vremya:document.querySelector('#applyForm input[placeholder*="часа"]'),
+};
+
+function updateProgress(){
+  let filled=0;
+  for(const key of formFields){
+    const el=fieldEls[key];
+    if(!el) continue;
+    const v=el.value.trim();
+    if(v && !(el.type==='number'&&+v<14)) filled++;
+  }
+  const pct=Math.round(filled/formFields.length*100);
+  fillEl.style.width=pct+'%';
+  pctEl.textContent=pct+'%';
+
+  // Update section labels
+  labels.forEach(({el:lbl,fields})=>{
+    const done=fields.every(f=>{
+      const e=fieldEls[f];
+      return e && e.value.trim()!=='';
+    });
+    lbl.classList.toggle('active',done);
+  });
+}
+
+document.getElementById('applyForm').addEventListener('input',updateProgress,{passive:true});
+document.getElementById('applyForm').addEventListener('change',updateProgress,{passive:true});
+
+// ─── FORM SUBMIT ──────────────────────────────────────
+document.getElementById('applyForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+  e.target.reset();
+  updateProgress();
+});
+
+// ─── 3D TILT ──────────────────────────────────────────
+document.querySelectorAll('.panel').forEach(p=>{
+  p.addEventListener('mousemove',e=>{
+    const r=p.getBoundingClientRect();
+    const x=(e.clientX-r.left-r.width/2)/35;
+    const y=(e.clientY-r.top-r.height/2)/35;
+    p.style.transform=`perspective(1000px) rotateY(${x}deg) rotateX(${-y}deg)`;
+  },{passive:true});
+  p.addEventListener('mouseleave',()=>{p.style.transform='';});
+});
+
+// ─── FAQ ──────────────────────────────────────────────
+function toggleFaq(el){
+  const item=el.parentElement;
+  const wasOpen=item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
+  if(!wasOpen) item.classList.add('open');
+}
+
+// ─── SCROLL REVEAL ────────────────────────────────────
+const revealIO=new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      en.target.classList.add('visible');
+      revealIO.unobserve(en.target); // stop watching after reveal
+    }
+  });
+},{threshold:.1,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>revealIO.observe(el));
+
+// ─── PARTICLES (heavily optimised) ───────────────────
+const canvas=document.getElementById('particles');
+const ctx=canvas.getContext('2d',{alpha:true});
+let W,H;
+
+function resize(){
+  W=canvas.width=window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener('resize',resize,{passive:true});
+
+const isMobile=window.innerWidth<768;
+const COUNT=isMobile?40:70;      // fewer points
+const LINK_DIST=isMobile?80:95;  // shorter links
+const LINK_DIST2=LINK_DIST*LINK_DIST; // compare squared to avoid sqrt
+
+const pts=Array.from({length:COUNT},()=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight,
+  vx:(Math.random()-.5)*.55,
+  vy:(Math.random()-.5)*.55,
+  r:Math.random()*1.3+.4
+}));
+
+// Page visibility — pause when tab hidden
+let visible=true;
+document.addEventListener('visibilitychange',()=>{visible=!document.hidden;});
+
+function drawParticles(){
+  if(!visible){requestAnimationFrame(drawParticles);return;}
+
+  ctx.clearRect(0,0,W,H);
+
+  // Move all
+  for(const p of pts){
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0||p.x>W) p.vx*=-1;
+    if(p.y<0||p.y>H) p.vy*=-1;
+  }
+
+  // ── Lines: batch all same-alpha strokes together ──
+  // Group by alpha bucket (0–9) to minimise state changes
+  const buckets=new Array(10).fill(null).map(()=>[]);
+
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i];
+    for(let j=i+1;j<pts.length;j++){
+      const b=pts[j];
+      const dx=a.x-b.x, dy=a.y-b.y;
+      const d2=dx*dx+dy*dy;
+      if(d2<LINK_DIST2){
+        const alpha=(1-Math.sqrt(d2)/LINK_DIST)*.2;
+        const bucket=Math.floor(alpha*50); // 0‥9
+        buckets[bucket].push(a.x,a.y,b.x,b.y);
+      }
+    }
+  }
+
+  // Draw each bucket in one path
+  for(let b=0;b<buckets.length;b++){
+    const lines=buckets[b];
+    if(!lines.length) continue;
+    ctx.strokeStyle=`rgba(255,0,0,${(b/50).toFixed(2)})`;
+    ctx.lineWidth=.5;
+    ctx.beginPath();
+    for(let k=0;k<lines.length;k+=4){
+      ctx.moveTo(lines[k],lines[k+1]);
+      ctx.lineTo(lines[k+2],lines[k+3]);
+    }
+    ctx.stroke();
+  }
+
+  // ── Dots ──
+  ctx.fillStyle='rgba(255,30,30,.8)';
+  ctx.beginPath();
+  for(const p of pts){
+    ctx.moveTo(p.x+p.r,p.y);
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+  }
+  ctx.fill();
+
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+</script>
+</body>
+</html>
